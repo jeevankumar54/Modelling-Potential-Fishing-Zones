@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PFZ Analytics Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            margin: 20px auto;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .chart-container:hover {
+            transform: translateY(-5px);
+        }
+        .chart-image {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+        .navbar-custom {
+            background: linear-gradient(145deg, #2c3e50, #34495e);
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .title-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .title-section h1 {
+            color: #2c3e50;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .chart-title {
+            color: #2c3e50;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .loading-spinner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+        .chart-description {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .month-selector {
+            background: linear-gradient(145deg, #e3f2fd, #bbdefb);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        .best-fishing-zones {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        .month-zone-card {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s ease;
+        }
+        .month-zone-card:hover {
+            transform: translateY(-2px);
+        }
+        .zone-premium { color: #006400; font-weight: bold; }
+        .zone-high { color: #228B22; font-weight: bold; }
+        .zone-medium { color: #DAA520; font-weight: bold; }
+        .zone-low { color: #FF8C00; font-weight: bold; }
+        .zone-poor { color: #DC143C; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+            <div class="container">
+                <a class="navbar-brand" href="/">
+                    <i class="fas fa-fish"></i> Potential Fishing Zones
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="/"><i class="fas fa-home"></i> Dashboard</a>
+                    <a class="nav-link active" href="/analytics"><i class="fas fa-chart-bar"></i> Analytics</a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="main-container">
+            <!-- Title Section -->
+            <div class="title-section">
+                <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
+                <p>Comprehensive analysis and visualization of fishing zone data</p>
+            </div>
+
+            <!-- Best Fishing Zones by Month
+            <div class="best-fishing-zones">
+                <h4 class="chart-title"><i class="fas fa-calendar-check"></i> Best Fishing Zones by Month</h4>
+                <div class="chart-description">
+                    <p><i class="fas fa-info-circle"></i> This section shows the dominant fishing zone quality for each month based on frequency of occurrence, helping identify the best months for fishing activities.</p>
+                </div>
+                <div class="row">
+                    {% for month, zone in monthly_best_zones.items() %}
+                    <div class="col-md-3 mb-3">
+                        <div class="month-zone-card text-center">
+                            <h6 class="mb-2">{{ month }}</h6>
+                            <h5 class="zone-{{ zone.lower() }}">{{ zone }}</h5>
+                            <small class="text-muted">Most Common Zone</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div> -->
+
+            <!-- Zone Distribution Chart with Month Selector -->
+            <div class="chart-container">
+                <h4 class="chart-title"><i class="fas fa-pie-chart"></i> Zone Distribution Analysis</h4>
+                <div class="month-selector">
+                    <label for="monthSelector" class="form-label"><i class="fas fa-calendar"></i> Select Month for Analysis:</label>
+                    <select class="form-select" id="monthSelector" onchange="updateZoneDistribution()">
+                        <option value="all">All Months</option>
+                        {% for month in months %}
+                            <option value="{{ month }}">{{ month }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="chart-description">
+                    <p><i class="fas fa-info-circle"></i> This pie chart shows the distribution of different fishing zones across selected time period, helping identify the overall quality of fishing areas.</p>
+                </div>
+                <div class="text-center">
+                    <div class="loading-spinner" id="loading-zone-dist">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                    </div>
+                    <img id="chart-zone-dist" class="chart-image" style="display: none;" alt="Zone Distribution Chart">
+                </div>
+            </div>
+
+            <!-- SST vs Chlorophyll Scatter Plot -->
+            <div class="chart-container">
+                <h4 class="chart-title"><i class="fas fa-scatter-chart"></i> SST vs Chlorophyll Correlation</h4>
+                <div class="chart-description">
+                    <p><i class="fas fa-info-circle"></i> This scatter plot reveals the relationship between Sea Surface Temperature and Chlorophyll levels, with points colored by fishing zone quality. It helps understand the environmental conditions that create optimal fishing zones.</p>
+                </div>
+                <div class="text-center">
+                    <div class="loading-spinner" id="loading-scatter">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                    </div>
+                    <img id="chart-scatter" class="chart-image" style="display: none;" alt="SST vs Chlorophyll Scatter Plot">
+                </div>
+            </div>
+
+            <!-- Monthly Distribution Heatmap -->
+            <div class="chart-container">
+                <h4 class="chart-title"><i class="fas fa-calendar-alt"></i> Monthly Zone Distribution</h4>
+                <div class="chart-description">
+                    <p><i class="fas fa-info-circle"></i> This heatmap shows the percentage distribution of fishing zones across different months, revealing seasonal patterns and trends in fishing zone quality.</p>
+                </div>
+                <div class="text-center">
+                    <div class="loading-spinner" id="loading-monthly">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                    </div>
+                    <img id="chart-monthly" class="chart-image" style="display: none;" alt="Monthly Distribution Heatmap">
+                </div>
+            </div>
+
+            <!-- Parameter Histograms -->
+            <div class="chart-container">
+                <h4 class="chart-title"><i class="fas fa-chart-bar"></i> Parameter Distribution Analysis</h4>
+                <div class="chart-description">
+                    <p><i class="fas fa-info-circle"></i> These histograms show the frequency distribution of SST and Chlorophyll values across all data points, helping understand the range and concentration of environmental parameters.</p>
+                </div>
+                <div class="text-center">
+                    <div class="loading-spinner" id="loading-histograms">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                    </div>
+                    <img id="chart-histograms" class="chart-image" style="display: none;" alt="Parameter Histograms">
+                </div>
+            </div>
+
+            <!-- Best Fishing Zones by Month -->
+            <div class="best-fishing-zones">
+                <h4 class="chart-title"><i class="fas fa-calendar-check"></i> Best Fishing Zones by Month</h4>
+                <div class="chart-description">
+                    <p><i class="fas fa-info-circle"></i> This section shows the dominant fishing zone quality for each month based on frequency of occurrence, helping identify the best months for fishing activities.</p>
+                </div>
+                <div class="row">
+                    {% for month, zone in monthly_best_zones.items() %}
+                    <div class="col-md-3 mb-3">
+                        <div class="month-zone-card text-center">
+                            <h6 class="mb-2">{{ month }}</h6>
+                            <h5 class="zone-{{ zone.lower() }}">{{ zone }}</h5>
+                            <small class="text-muted">Most Common Zone</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Refresh Button
+            <div class="text-center mt-4">
+                <button class="btn btn-primary btn-lg" onclick="refreshAllCharts()">
+                    <i class="fas fa-sync-alt"></i> Refresh All Charts
+                </button>
+            </div> -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load charts when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadChart('zone_distribution', 'zone-dist');
+            loadChart('sst_chlorophyll_scatter', 'scatter');
+            loadChart('monthly_distribution', 'monthly');
+            loadChart('parameter_histograms', 'histograms');
+        });
+
+        function loadChart(chartType, elementId, month = 'all') {
+            const loadingElement = document.getElementById(`loading-${elementId}`);
+            const chartElement = document.getElementById(`chart-${elementId}`);
+            
+            let url = `/get_chart/${chartType}`;
+            if (month !== 'all') {
+                url += `?month=${month}`;
+            }
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Chart not available');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    const imageUrl = URL.createObjectURL(blob);
+                    chartElement.src = imageUrl;
+                    loadingElement.style.display = 'none';
+                    chartElement.style.display = 'block';
+                    
+                    // Add animation
+                    chartElement.style.opacity = '0';
+                    setTimeout(() => {
+                        chartElement.style.transition = 'opacity 0.5s ease';
+                        chartElement.style.opacity = '1';
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error loading chart:', error);
+                    loadingElement.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            Chart could not be loaded. Please try refreshing.
+                        </div>
+                    `;
+                });
+        }
+
+        function updateZoneDistribution() {
+            const selectedMonth = document.getElementById('monthSelector').value;
+            const loadingElement = document.getElementById('loading-zone-dist');
+            const chartElement = document.getElementById('chart-zone-dist');
+            
+            // Show loading
+            chartElement.style.display = 'none';
+            loadingElement.style.display = 'flex';
+            loadingElement.innerHTML = '<i class="fas fa-spinner fa-spin fa-2x text-primary"></i>';
+            
+            // Load chart with selected month
+            loadChart('zone_distribution', 'zone-dist', selectedMonth);
+        }
+
+        function refreshAllCharts() {
+            // Get selected month for zone distribution
+            const selectedMonth = document.getElementById('monthSelector').value;
+            
+            // Reset all charts to loading state
+            ['zone-dist', 'scatter', 'monthly', 'histograms'].forEach(id => {
+                const loadingElement = document.getElementById(`loading-${id}`);
+                const chartElement = document.getElementById(`chart-${id}`);
+                
+                chartElement.style.display = 'none';
+                loadingElement.style.display = 'flex';
+                loadingElement.innerHTML = '<i class="fas fa-spinner fa-spin fa-2x text-primary"></i>';
+            });
+
+            // Reload all charts
+            setTimeout(() => {
+                loadChart('zone_distribution', 'zone-dist', selectedMonth);
+                loadChart('sst_chlorophyll_scatter', 'scatter');
+                loadChart('monthly_distribution', 'monthly');
+                loadChart('parameter_histograms', 'histograms');
+            }, 500);
+        }
+
+        // Add error handling for images
+        function handleImageError(img, chartType) {
+            img.style.display = 'none';
+            const container = img.parentElement;
+            container.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> 
+                    Failed to load ${chartType} chart. Please check if data is available.
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html> 

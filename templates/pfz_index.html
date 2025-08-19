@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potential Fishing Zones Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            margin: 20px auto;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        .zone-card {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border: none;
+            border-radius: 15px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            height: 120px;
+        }
+        .zone-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        .zone-premium { border-right: 5px solid #006400; }
+        .zone-high { border-right: 5px solid #228B22; }
+        .zone-medium { border-right: 5px solid #FFD700; }
+        .zone-low { border-right: 5px solid #FF8C00; }
+        .zone-poor { border-right: 5px solid #DC143C; }
+        
+        .filter-section {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .map-container {
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stats-container {
+            background: linear-gradient(145deg, #f1f3f4, #e8eaed);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .monthly-distributions {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .monthly-item {
+            background: linear-gradient(145deg, #e3f2fd, #bbdefb);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .btn-custom {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+        
+        .navbar-custom {
+            background: linear-gradient(145deg, #2c3e50, #34495e);
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .title-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .title-section h1 {
+            color: #2c3e50;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .title-section p {
+            color: #6c757d;
+            font-size: 1.1em;
+        }
+        
+        .zone-legend {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .zone-badge-premium { background-color: #006400 !important; }
+        .zone-badge-high { background-color: #228B22 !important; }
+        .zone-badge-medium { background-color: #FFD700 !important; }
+        .zone-badge-low { background-color: #FF8C00 !important; }
+        .zone-badge-poor { background-color: #DC143C !important; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+            <div class="container">
+                <a class="navbar-brand" href="/">
+                    <i class="fas fa-fish"></i> Potential Fishing Zones
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="/"><i class="fas fa-home"></i> Dashboard</a>
+                    <a class="nav-link" href="/analytics"><i class="fas fa-chart-bar"></i> Analytics</a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="main-container">
+            <!-- Title Section -->
+            <div class="title-section">
+                <h1><i class="fas fa-water"></i> Potential Fishing Zones Dashboard</h1>
+                <p>Interactive visualization and analysis of fishing zones based on SST and Chlorophyll data</p>
+            </div>
+
+            <!-- Filter Section -->
+            <div class="filter-section">
+                <h5><i class="fas fa-filter"></i> Filter Data</h5>
+                <div class="row">
+                    <div class="col-md-2">
+                        <label for="monthSelect" class="form-label">Month:</label>
+                        <select class="form-select" id="monthSelect">
+                            <option value="all">All Months</option>
+                            {% for month in months %}
+                                <option value="{{ month }}">{{ month }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="seasonSelect" class="form-label">Season:</label>
+                        <select class="form-select" id="seasonSelect">
+                            <option value="all">All Seasons</option>
+                            {% for season in seasons %}
+                                <option value="{{ season }}">{{ season }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="zoneSelect" class="form-label">Zone:</label>
+                        <select class="form-select" id="zoneSelect">
+                            <option value="all">All Zones</option>
+                            <option value="Premium">Premium</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                            <option value="Poor">Poor</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="regionSelect" class="form-label">Coastal Region:</label>
+                        <select class="form-select" id="regionSelect">
+                            <option value="all">All Regions</option>
+                            {% for region in coastal_regions %}
+                                <option value="{{ region }}">{{ region }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-custom w-100" onclick="applyFilters()">
+                            <i class="fas fa-search"></i> Apply Filters
+                        </button>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                            <i class="fas fa-refresh"></i> Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone Statistics Cards -->
+            <div class="row mb-4">
+                <div class="col-md-2">
+                    <div class="card zone-card zone-premium">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">Premium</h6>
+                            <h4 class="text-success" id="premium-count">{{ zone_stats.get('Premium', 0) }}</h4>
+                            <small class="text-muted" id="premium-percent">{{ zone_percentages.get('Premium', 0) }}%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card zone-card zone-high">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">High</h6>
+                            <h4 class="text-success" id="high-count">{{ zone_stats.get('High', 0) }}</h4>
+                            <small class="text-muted" id="high-percent">{{ zone_percentages.get('High', 0) }}%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card zone-card zone-medium">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">Medium</h6>
+                            <h4 class="text-warning" id="medium-count">{{ zone_stats.get('Medium', 0) }}</h4>
+                            <small class="text-muted" id="medium-percent">{{ zone_percentages.get('Medium', 0) }}%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card zone-card zone-low">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">Low</h6>
+                            <h4 class="text-warning" id="low-count">{{ zone_stats.get('Low', 0) }}</h4>
+                            <small class="text-muted" id="low-percent">{{ zone_percentages.get('Low', 0) }}%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card zone-card zone-poor">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">Poor</h6>
+                            <h4 class="text-danger" id="poor-count">{{ zone_stats.get('Poor', 0) }}</h4>
+                            <small class="text-muted" id="poor-percent">{{ zone_percentages.get('Poor', 0) }}%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card zone-card">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">Total Points</h6>
+                            <h4 class="text-primary" id="total-count">{{ total_points }}</h4>
+                            <small class="text-muted">Data Points</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map and Side Panel Row -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="map-container">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6><i class="fas fa-map"></i> Interactive Map with All Data Points</h6>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="zoomIn()" title="Zoom In">
+                                    <i class="fas fa-search-plus"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="zoomOut()" title="Zoom Out">
+                                    <i class="fas fa-search-minus"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="resetZoom()" title="Reset Zoom">
+                                    <i class="fas fa-expand-arrows-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Month Selector for Map
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="mapMonthSelect" class="form-label"><i class="fas fa-calendar"></i> Filter Map by Month:</label>
+                                <select class="form-select" id="mapMonthSelect" onchange="filterMapByMonth()">
+                                    <option value="all">All Months ({{ total_points }} points)</option>
+                                    {% for month in months %}
+                                        <option value="{{ month }}">{{ month }} ({{ monthly_distributions[month].values()|sum }} points)</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="btn-group w-100" role="group">
+                                    <button type="button" class="btn btn-info" onclick="showAllMonths()" title="Show All Months">
+                                        <i class="fas fa-globe"></i> Show All
+                                    </button>
+                                    <button type="button" class="btn btn-success" onclick="showPremiumOnly()" title="Show Premium Zones Only">
+                                        <i class="fas fa-star"></i> Premium Only
+                                    </button>
+                                </div>
+                            </div>
+                        </div> -->
+                        
+                        <div id="map-content">
+                            {{ map|safe }}
+                        </div>
+                        
+                        <!-- Map Statistics Display -->
+                        <div class="mt-2">
+                            <small class="text-muted" id="map-stats">
+                                Showing <span id="current-points">{{ total_points }}</span> data points 
+                                <span id="current-month-info">from all months</span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="zone-legend">
+                        <h6><i class="fas fa-map-marker-alt"></i> Zone Legend</h6>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #006400;"></div>
+                            <span>Premium - Excellent conditions</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #228B22;"></div>
+                            <span>High - Very good conditions</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #FFD700;"></div>
+                            <span>Medium - Moderate conditions</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #FF8C00;"></div>
+                            <span>Low - Poor conditions</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #DC143C;"></div>
+                            <span>Poor - Very poor conditions</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stats-container">
+                        <h6><i class="fas fa-thermometer-half"></i> Data Ranges</h6>
+                        <p><strong>SST Range:</strong> {{ sst_range }}</p>
+                        <p><strong>Chlorophyll Range:</strong> {{ chl_range }}</p>
+                        <p><strong>Months Covered:</strong> {{ months|length }}</p>
+                        <p><strong>Seasons:</strong> {{ seasons|length }}</p>
+                        <p><strong>Coastal Regions:</strong> {{ coastal_regions|length }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly PFZ Distributions
+            <div class="monthly-distributions">
+                <h5><i class="fas fa-calendar-alt"></i> Monthly PFZ Distributions</h5>
+                <p class="text-muted">Distribution of fishing zones across different months</p>
+                <div class="row">
+                    {% for month, distribution in monthly_distributions.items() %}
+                    <div class="col-md-3 mb-3">
+                        <div class="monthly-item">
+                            <h6 class="mb-2">{{ month }}</h6>
+                            {% for zone, count in distribution.items() %}
+                            <div class="d-flex justify-content-between">
+                                <span class="badge zone-badge-{{ zone.lower() }}">{{ zone }}</span>
+                                <span>{{ count }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div> -->
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function applyFilters() {
+            const month = document.getElementById('monthSelect').value;
+            const season = document.getElementById('seasonSelect').value;
+            const zone = document.getElementById('zoneSelect').value;
+            const region = document.getElementById('regionSelect').value;
+            
+            // Show loading indicator
+            document.getElementById('map-content').innerHTML = '<div class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x"></i><br>Loading filtered data...</div>';
+            
+            // Fetch filtered data
+            fetch(`/filter_data?month=${month}&season=${season}&zone=${zone}&region=${region}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        document.getElementById('map-content').innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> ${data.error}</div>`;
+                        return;
+                    }
+                    
+                    // Update map - ensure it's always visible
+                    const mapContent = document.getElementById('map-content');
+                    mapContent.innerHTML = data.map_html;
+                    
+                    // Re-run the script tags in the new HTML to initialize the Plotly map
+                    const scripts = Array.from(mapContent.getElementsByTagName("script"));
+                    scripts.forEach(oldScript => {
+                        const newScript = document.createElement("script");
+                        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                        newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+                        oldScript.parentNode.replaceChild(newScript, oldScript);
+                    });
+
+                    // Update statistics cards
+                    updateStatistics(data);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('map-content').innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Error loading filtered data. Please try again.</div>';
+                });
+        }
+        
+        function updateStatistics(data) {
+            // Update zone counts
+            document.getElementById('premium-count').textContent = data.zone_stats.Premium || 0;
+            document.getElementById('high-count').textContent = data.zone_stats.High || 0;
+            document.getElementById('medium-count').textContent = data.zone_stats.Medium || 0;
+            document.getElementById('low-count').textContent = data.zone_stats.Low || 0;
+            document.getElementById('poor-count').textContent = data.zone_stats.Poor || 0;
+            document.getElementById('total-count').textContent = data.total_points;
+            
+            // Update percentages
+            document.getElementById('premium-percent').textContent = (data.zone_percentages.Premium || 0) + '%';
+            document.getElementById('high-percent').textContent = (data.zone_percentages.High || 0) + '%';
+            document.getElementById('medium-percent').textContent = (data.zone_percentages.Medium || 0) + '%';
+            document.getElementById('low-percent').textContent = (data.zone_percentages.Low || 0) + '%';
+            document.getElementById('poor-percent').textContent = (data.zone_percentages.Poor || 0) + '%';
+        }
+        
+        // Reset filters
+        function resetFilters() {
+            document.getElementById('monthSelect').value = 'all';
+            document.getElementById('seasonSelect').value = 'all';
+            document.getElementById('zoneSelect').value = 'all';
+            document.getElementById('regionSelect').value = 'all';
+            
+            // Reload the page to show all data
+            window.location.reload();
+        }
+
+        // Filter map by month only
+        function filterMapByMonth() {
+            const selectedMonth = document.getElementById('mapMonthSelect').value;
+            
+            // Show loading indicator
+            document.getElementById('map-content').innerHTML = '<div class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x"></i><br>Loading ' + (selectedMonth === 'all' ? 'all data points' : selectedMonth + ' data') + '...</div>';
+            
+            // Fetch filtered map data
+            fetch(`/filter_map_by_month?month=${selectedMonth}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Received data:', data);
+                    if (data.error) {
+                        document.getElementById('map-content').innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> ${data.error}</div>`;
+                        return;
+                    }
+                    
+                    // Update map
+                    const mapContent = document.getElementById('map-content');
+                    console.log('Map content element:', mapContent);
+                    console.log('Map HTML length:', data.map_html ? data.map_html.length : 'No map_html');
+                    
+                    if (data.map_html) {
+                        mapContent.innerHTML = data.map_html;
+                        
+                        // Ensure map container is visible
+                        mapContent.style.display = 'block';
+                        mapContent.style.height = 'auto';
+                        mapContent.style.minHeight = '700px';
+                        
+                        // Force Plotly to resize and redraw
+                        setTimeout(() => {
+                            const plotlyDiv = mapContent.querySelector('.plotly-graph-div');
+                            console.log('Plotly div found:', plotlyDiv);
+                            if (plotlyDiv && window.Plotly) {
+                                console.log('Calling Plotly resize...');
+                                window.Plotly.Plots.resize(plotlyDiv);
+                            }
+                        }, 100);
+                    } else {
+                        mapContent.innerHTML = '<div class="alert alert-danger">No map data received</div>';
+                    }
+                    
+                    // Update map statistics
+                    document.getElementById('current-points').textContent = data.total_points;
+                    document.getElementById('current-month-info').textContent = selectedMonth === 'all' ? 'from all months' : 'from ' + selectedMonth;
+                    
+                    // Update zone statistics
+                    updateStatistics(data);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('map-content').innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> Error loading map data. Please try again.</div>';
+                });
+        }
+
+        // Show all months
+        function showAllMonths() {
+            document.getElementById('mapMonthSelect').value = 'all';
+            filterMapByMonth();
+        }
+
+        // Show premium zones only
+        function showPremiumOnly() {
+            document.getElementById('zoneSelect').value = 'Premium';
+            applyFilters();
+        }
+
+        // Zoom control functions
+        function zoomIn() {
+            const plotlyDiv = document.getElementById('map-content').querySelector('.plotly-graph-div');
+            if (plotlyDiv && window.Plotly) {
+                const currentZoom = plotlyDiv.layout.map.zoom || 5;
+                window.Plotly.relayout(plotlyDiv, {
+                    'map.zoom': Math.min(currentZoom + 1, 15) // Max zoom level 15
+                });
+            }
+        }
+
+        function zoomOut() {
+            const plotlyDiv = document.getElementById('map-content').querySelector('.plotly-graph-div');
+            if (plotlyDiv && window.Plotly) {
+                const currentZoom = plotlyDiv.layout.map.zoom || 5;
+                window.Plotly.relayout(plotlyDiv, {
+                    'map.zoom': Math.max(currentZoom - 1, 1) // Min zoom level 1
+                });
+            }
+        }
+
+        function resetZoom() {
+            const plotlyDiv = document.getElementById('map-content').querySelector('.plotly-graph-div');
+            if (plotlyDiv && window.Plotly) {
+                window.Plotly.relayout(plotlyDiv, {
+                    'map.zoom': 5,
+                    'map.center': {lat: 15.0, lon: 77.0}
+                });
+            }
+        }
+
+        // Ensure map is properly displayed on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const mapContent = document.getElementById('map-content');
+            mapContent.style.display = 'block';
+            mapContent.style.height = 'auto';
+            mapContent.style.minHeight = '600px';
+            
+            // Wait for Plotly to load and then enable additional controls
+            setTimeout(() => {
+                const plotlyDiv = mapContent.querySelector('.plotly-graph-div');
+                if (plotlyDiv && window.Plotly) {
+                    // Add custom zoom behavior
+                    plotlyDiv.on('plotly_relayout', function(eventdata) {
+                        if (eventdata['map.zoom'] !== undefined) {
+                            console.log('Zoom level:', eventdata['map.zoom']);
+                        }
+                    });
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html> 
